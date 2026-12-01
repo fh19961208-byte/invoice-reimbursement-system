@@ -1,0 +1,1862 @@
+---
+title: 报销归档目录生成器 · P0 提升点实施方案
+---
+
+<BlockQuote id="l3XMhzQDJhtnsyWJzbAe1I">
+  <Paragraph id="xarL6wopmzZY1gPuTrqg6U">
+    配套文档：《报销归档目录生成器 · 产品提升点与变现路径分析》\
+    基线版本：程序 v2.4 / 文档 v1.3　编制日期：2026-10-20
+  </Paragraph>
+</BlockQuote>
+
+<Heading id="T7jp4NDid47Cf7gFQ4Xr1d" level="2">
+  一、为什么是这四项，以及它们之间的依赖
+</Heading>
+
+<Paragraph id="Xo6f5DEIIoELigIc03wsDu">
+  P0 的判定标准是"缺失会直接削弱用户对工具的信任，或卡住分发"。四项按此标准入选，且存在明确依赖：
+</Paragraph>
+
+<Table id="yoUa7lKH5E37I22QwmctNc" readonly>
+  <TableRow id="LfbLKejsmcjShZT9LoalAo">
+    <TableCell id="tivYsCjuR9gipTmQc5fPV4">
+      <Paragraph id="ysKVPCCE1oWinkuswz2iP2">
+        <Mark bold>顺序</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="K74eVw3NpyqtIJKafWvex7">
+      <Paragraph id="RWfd5eh4wEgPQ7H4M5yZu7">
+        <Mark bold>项目</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="xGkxCP3NC1XED2rs1vujr8">
+      <Paragraph id="rWebyTmQQEe3rV3vUPpzO8">
+        <Mark bold>判定理由</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="8MP6lGQztxYNjzr5C50tmh">
+      <Paragraph id="pvKBpSFgykSQMQl2KrTgYI">
+        <Mark bold>依赖</Mark>
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="NVUpBWq6neIxk5j46LyCS8">
+    <TableCell id="D0tXS3gkn8HQJcvCFblJCa">
+      <Paragraph id="gH7d2dNt3L4DrRm6EemxAW">
+        1
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="gjCznPRzwGfQZzumqG0sS7">
+      <Paragraph id="9j8Cnh24mnjqzGRszKjN6z">
+        代码签名
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="zsMoGWHNZpNaZcjtGTgXxr">
+      <Paragraph id="NtWwAyCxWIcamsk0Erfz0H">
+        不签名 → SmartScreen 拦截 → 陌生用户流失在下载这一步，后面所有工作白做
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="AH60KaflN5mMjUbR09EJpz">
+      <Paragraph id="Y7ThFBPys5bi5Kj7kmX7UP">
+        无（但采购周期 1–2 周，需最早启动）
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="ytjE9gLisDfRhCjJIMbaLi">
+    <TableCell id="G3jI8JMLMSsoD7LiMyaVWM">
+      <Paragraph id="q7QME6XxQpJoW7UFUzlHyj">
+        2
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="rjIpE2DSY6Qx2ebOj26KYd">
+      <Paragraph id="fglwk8rR1Wm7mmbwLFaGrr">
+        撤销归档 / 一键回滚
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="H7jRwgSnfUh1OHDSCW6uGY">
+      <Paragraph id="iugQ5QLOLPnCnL0Z7cz6kJ">
+        归档是"一次性、批量、不可撤回"操作，没有安全网用户就不敢放手批量用，核心功能被自我阉割
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="VDL4fww3NyoR0LrOy02pwy">
+      <Paragraph id="yrIHP1C5dj5rjdv8PlTwVn">
+        无
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="uvcNAyQJswOE27aWaj0A4A">
+    <TableCell id="yTTKOnbWBG9kkP7J9WjFiW">
+      <Paragraph id="HTVuO3rXNinTzeClFRC2uo">
+        3
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="WNGSO0egf8K2YbF4IBTZTW">
+      <Paragraph id="1OzNBkEfJZ2tYCbvztMh8K">
+        跨批次重复报销预警
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="HmEK3U11uwJpleq4Ar6gF0">
+      <Paragraph id="0IAHe4favtW8WWqe5drfbg">
+        重复报销是真金白银的财务事故；现有 MD5 去重挡不住跨格式、跨批次的同一张票
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="TkoboUpxl5lDXVnWswIwHQ">
+      <Paragraph id="NNBbqen27lF2JNJUE1ucB9">
+        无（复用现有扫描链路）
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="MnV3ZQ79qLx4fQFnbpDIw3">
+    <TableCell id="n09XeE7EJgYSTZSlHHROfq">
+      <Paragraph id="sBWQ2G1LhevghIrsDYvAPH">
+        4
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="M0ksM6AZpkUmF3dIHsDWWI">
+      <Paragraph id="wyEgNsvRvQFriZeyvtsvwi">
+        自动更新
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="Kv5bi6dd47b97z1OFqC4yo">
+      <Paragraph id="pp42vBTmYhxkYQ1TvJfIVF">
+        老用户停留在旧版本，新功能触达率打折
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="tnhD2u5Wjd5KtMOQ5WoKUR">
+      <Paragraph id="h5wYPrDW6EFjUZq7q4lDp4">
+        依赖签名（否则自动下载的 exe 又被拦）
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<BlockQuote id="E9VSdsexOcbruf3xFhXRwO">
+  <Paragraph id="HJP04RlnDMk4KX2m0SCvGj">
+    关键路径：证书采购周期最长（1–2 周），排在实施第一位但可并行推进；其余三项纯开发。
+  </Paragraph>
+</BlockQuote>
+
+<Heading id="pZ4GW1uGAPqTn0J0TE9Fw1" level="2">
+  二、P0-1 撤销归档 / 一键回滚
+</Heading>
+
+<Heading id="P9DkrPBmQy7DE1YFAT6dFZ" level="3">
+  2.1 目标
+</Heading>
+
+<Paragraph id="9sKhmGonAXGptTnqV68QVJ">
+  归档后在任意时刻可一键撤回整批，且在文件已被用户改动时不误删。
+</Paragraph>
+
+<Heading id="GTdGLAwlzD8Rq865dRUJRy" level="3">
+  2.2 技术方案
+</Heading>
+
+<Paragraph id="mhGAkj1cycJ8ZSQ4DijsW2">
+  <Mark bold>操作日志</Mark>：归档执行前落盘一份批次日志，与 `settings.py` 同目录（`%LOCALAPPDATA%\Programs\<程序>\history\`），文件名 `archive_<batch_id>.json`：
+</Paragraph>
+
+<Code id="hNUUw8JCzETs50bOyYWwVB" language="json">
+  ```json
+  {
+    "schema": 1,
+    "batch_id": "20261020-153012",
+    "created_at": "2026-10-20T15:30:12",
+    "program_version": "v2.4",
+    "mode": "copy",
+    "output_root": "D:\\归档\\2026年",
+    "entries": [
+      {"src": "C:\\Users\\me\\Downloads\\发票.pdf",
+       "dst": "D:\\归档\\2026年\\10月\\W3\\交通\\打车\\发票\\发票.pdf",
+       "md5": "8f2c...", "status": "archived"}
+    ]
+  }
+  ```
+</Code>
+
+<Paragraph id="P1wGA0E3htVSrpXnPQ2bVZ">
+  <Mark bold>撤销执行</Mark>（新增 `api.undo_archive()`）：
+</Paragraph>
+
+<NumberedList id="kvdIAGGi0RmFk8QkjjvuTe">
+  取最新一条 `status != "undone"` 的日志；无日志则提示"没有可撤销的归档"。
+</NumberedList>
+
+<NumberedList id="ciKOay0PMGYhQKQcjqmjws">
+  逐条按下表分支处理：
+</NumberedList>
+
+<Table id="rAw0bDdGut7sejwUARYNHc" readonly>
+  <TableRow id="aJOMwONl75gWJLMHolePsx">
+    <TableCell id="n58WkZpvMLR14z8nEj4ooa">
+      <Paragraph id="qhwj0g72YMGLxsob4YdQzf">
+        <Mark bold>mode</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="P8vgMkTlVCPDTdoEQUz2xc">
+      <Paragraph id="7yCIiTVyJd0VvBY8puSw0B">
+        <Mark bold>动作</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="dstTMtVTaCFhFmXUxgs0MF">
+      <Paragraph id="JC3E0B6yw2w2nWNtnbJ2gp">
+        <Mark bold>安全约束</Mark>
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="5wmNSaCALlwGD4yOqNYI7S">
+    <TableCell id="l80dLcLcZst1Qnl8p63Uw4">
+      <Paragraph id="GO3U5Em4q6y6lyQGfsRV9u">
+        copy（默认）
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="JKZndZ3KgVvPcNnpygDSnK">
+      <Paragraph id="6DHkb86cBPfwyhGAi6tjRL">
+        删除 dst
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="5bVHSp6QvIPfDmoKsAPwzD">
+      <Paragraph id="aTsGn6CYkFq0X40ZCLwHoE">
+        仅当 dst 当前 MD5 与日志一致才删；不一致标"已变更，跳过"并列出
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="xIaijNcbCWyRWCNFgQHV1H">
+    <TableCell id="KqcRiuLFyOyym6R74ou7Q8">
+      <Paragraph id="tGCxXDnxqrMweETZ9HezbD">
+        move
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="oSKf6AUbrXUlL83SG7kP2O">
+      <Paragraph id="0OB4gfsNL39xl9cyixlQyu">
+        dst 移回 src
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="iIgyCeKibSu8N5JJAnXYbC">
+      <Paragraph id="9EwGTqvSnLum8lp1siFvCe">
+        目标已存在时加序号（复用现有同名冲突规则），绝不静默覆盖
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<NumberedList id="UBql5mIaV6GZ3x4nsHflky">
+  清理空目录：仅当撤销后目录为空才删除，非空一律保留。
+</NumberedList>
+
+<NumberedList id="5hWnCXnwtXQks1Mxg1W72c">
+  撤回完成后把该日志标为 `undone`，并在日志区逐条输出结果。
+</NumberedList>
+
+<Paragraph id="jkbaF4xctYeRz9GYlYWODk">
+  <Mark bold>界面</Mark>：菜单栏「归档」下新增「撤销上次归档」；执行前弹窗列出将撤回的文件数与异常条目，用户确认后执行（与"人始终有最终决定权"一致）。
+</Paragraph>
+
+<Paragraph id="MiGTdBihZ5Zo2x766MiDln">
+  <Mark bold>保留策略</Mark>：仅保留最近 30 批，超出按时间淘汰；设置页提供"清空归档历史"入口。
+</Paragraph>
+
+<Heading id="cwiVp9J7xMB7APFeKXlRZi" level="3">
+  2.3 自检与验收
+</Heading>
+
+<Paragraph id="HP1gzBc4hB8BdHXWIpA1ks">
+  `--uicheck` 新增断言：归档 → 撤销 → 断言源文件仍在、目标文件消失。
+</Paragraph>
+
+<Table id="kpOmgzmlA6dRQSOBhLJBAS" readonly>
+  <TableRow id="GTSJX37R34CI2LMBwK5Snx">
+    <TableCell id="9pJzYLjFgbLzwToLu5gPAC">
+      <Paragraph id="IbFvxmENsimNwiMGF8peYJ">
+        <Mark bold>#</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="GnYFMCRsbEO9R2kb3zz1t1">
+      <Paragraph id="ygVmcd7WEnz837DftT3IKV">
+        <Mark bold>验收项</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="WZvqwJACLcvktyey0YW4h0">
+      <Paragraph id="89K2ci5dVLatzebVz7Qnyh">
+        <Mark bold>期望</Mark>
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="kQORbQuhtKq472ef8DSB8E">
+    <TableCell id="smYEqh5XhQ6XQNr9y7VxPW">
+      <Paragraph id="ZIepHZlYWfh8BgCGTD0QGM">
+        1
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="fkhwUs4fAefxEIrB36Cwd3">
+      <Paragraph id="lebH7AJpXDKMmX2HmhHA5d">
+        copy 模式撤销后
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="En1be8ouuMnaaByzYC67MI">
+      <Paragraph id="0hWFMYgyKpaM8dXTLbzsz2">
+        归档目录内该批文件全部消失，源文件完好无损
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="ptHajqrddFO2RYEMXOZVU2">
+    <TableCell id="GKta7uHn973xBAwrCdDZyn">
+      <Paragraph id="rfDjNhReDbes3fzObJtmHy">
+        2
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="p1eOrJRjxKeyCJ2JPvsoSO">
+      <Paragraph id="hXkA9xPhoDElc5TujW4V0v">
+        move 模式撤销后
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="EAp9EWz35zk8aTUnY0VoHh">
+      <Paragraph id="xGPHz2qmIvaQkm3uPuM7Az">
+        文件回到原始路径
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="0XrEytvPTGhLwOl3s4eWIs">
+    <TableCell id="VRsuSe6S427vv55jXmXkWh">
+      <Paragraph id="RrLXfyFdp1jHHnRLOsE5jr">
+        3
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="tPYao0MLqXS0Juw3CaAVkL">
+      <Paragraph id="TP4tZwGcVKjtMr8L6HUKyT">
+        目标文件被用户手动改名/改内容后撤销
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="Xh5S4QUpdTHIuyiI7WNGGE">
+      <Paragraph id="pON0mxgMwIYCIkRX5f4OOv">
+        该条跳过并显示"已变更，跳过"，绝不误删
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="lnXpDziS4K6Sn3VmRCwp71">
+    <TableCell id="sY2ISnCg7TyfqRpbszQGfb">
+      <Paragraph id="BmcahCN6AXBxWMT2VwD6qy">
+        4
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="11b7jc3y1wJEavwGA2pCmk">
+      <Paragraph id="p2XVJnNcdrp87luvdGreUt">
+        连续归档 2 批后撤销
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="oBQ2tZQxraapv27qaGcJf4">
+      <Paragraph id="F9qjCf89tCphIBCBH9r7p8">
+        只撤回最后一批，上一批不受影响
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="IjfkLgfZlMcqkp7VFrTxHJ">
+    <TableCell id="TddLtXMVkvJ2WNjX1wDN1C">
+      <Paragraph id="PwlawBH79ohU1HjlytHI50">
+        5
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="CRCis1umTHIdUT9E8F1mGS">
+      <Paragraph id="h1FtHrIU7rUszt1k828Bt0">
+        日志文件缺失或 JSON 损坏
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="huM5OXg6miPycphsPTC4Pr">
+      <Paragraph id="n9I9yPjieZq4cAkF2AQz1Q">
+        给出明确提示，程序不崩溃（与 settings.py 的容错风格一致）
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="Y4jHtDwAInGZSFFIhbuIW7">
+    <TableCell id="faWa02xbb0pc0Xw8mYGIIa">
+      <Paragraph id="fRB99EKGbnomBOBqgpILw4">
+        6
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="YRWLFXmPhL7wXbQQsdRvvp">
+      <Paragraph id="Otw5LcB8yTFyfvVT1dlA4L">
+        撤销后目录清理
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="o3c3IJcpo538K465QAP4sy">
+      <Paragraph id="WZG3S6JsIfRvdFpmjhtrTM">
+        空目录被清理；仍有其他文件的目录保留
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<Heading id="NWieahuwehfTNG8HXdd4cR" level="3">
+  2.4 工作量
+</Heading>
+
+<Paragraph id="Tmz67ZPPKCcg0vTvcaZOIi">
+  约 1 个工作日（引擎 0.5 天 + 界面与菜单 0.25 天 + 自检断言 0.25 天）。
+</Paragraph>
+
+<Heading id="E7xiBccJerr9fQTE59rDfP" level="2">
+  三、P0-2 跨批次重复报销预警
+</Heading>
+
+<Heading id="LlBgV4ztlnreAvwMIjUJNB" level="3">
+  3.1 它与现有 MD5 去重的关系（先讲清楚边界）
+</Heading>
+
+<Table id="nbNAKF0dLDLPL45Xfgqd8j" readonly>
+  <TableRow id="k549MWRrEZJli4dvywV792">
+    <TableCell id="0YkiFTPpHLGbpRcrIewaG9">
+      <Paragraph id="oplEe0JtQjZ7FlkIp6k0fr">
+        <Mark bold>维度</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="9BYkMK6rvnW0Z7ug1Cyimc">
+      <Paragraph id="k5DAsy5SvRqf5BgcJTzYHf">
+        <Mark bold>现有：MD5 去重</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="t1nAktXCXduujRY7io0Yau">
+      <Paragraph id="MA9dMVjI3iQbXePc4XNz8p">
+        <Mark bold>新增：复合指纹预警</Mark>
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="7RWLUncLnNBr0icWxLWYTz">
+    <TableCell id="HfDZrRusgsI9j22B5jzlCr">
+      <Paragraph id="rqm4CmIoDkwfg02GK601Dl">
+        作用范围
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="ZxLm7RbZN8w5pSF9Q3Wh5X">
+      <Paragraph id="SiOFFPP3mRcUcVIoIMboKJ">
+        同一批次内
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="c8BSXEvKsb8f03mDqMKMFU">
+      <Paragraph id="hV5ZZLeFctnthhQsk2A9yO">
+        跨批次、跨月份
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="nHrOSDQsS6uoV89cpFWWR9">
+    <TableCell id="3n9G5pkVJ9EHl82n3j4XQ2">
+      <Paragraph id="e23E1f9RPjDF5QJ6pvReSm">
+        判据
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="0n30CZHGnNvmhVc15kc3M8">
+      <Paragraph id="CfakEJIRVHlbNgV6Zk1afd">
+        文件字节内容完全相同
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="Z7nRJtiDv1Lgis4IZuoL9A">
+      <Paragraph id="6Lsi0GKTxruoaG0w0HTYpO">
+        发票号码 + 金额 + 日期复合
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="NYVhhYMQZ7T5ou67ct2JZv">
+    <TableCell id="OoZsmREPcQQQ02Ch1Et9gz">
+      <Paragraph id="prINaqkDGDi4c19AYIY98h">
+        能否识别"PDF 版 + 截图版"的同一张票
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="SUg27Rc4CliKFZkDvFuVl5">
+      <Paragraph id="KcpLNF6UGHXdv5KZkxhVWu">
+        不能（内容不同）
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="GnGpnAxrCzI3DnqqrCS2mT">
+      <Paragraph id="vA9TYETTQ7c1xUgrRvxcV3">
+        能
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="TilslL9S3JW0BTGL6J4T0c">
+    <TableCell id="l8gKp6E7gaXNhByi51frsE">
+      <Paragraph id="1K4E3ZQ7HEsW2z4jgrSyVx">
+        行为
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="hMRdcihiFgpZ5fuGt6kKuV">
+      <Paragraph id="ySiiJV5GguYbw0qVSBozHx">
+        自动过滤，只留一份
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="CLidxFEANvsgIStbhzYCsI">
+      <Paragraph id="7Kk9yPo1Ged1lAeyyZ2tzq">
+        只警示不阻止，交人工判断
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<Paragraph id="Xtrx35l5xxZiy9XLBpporj">
+  两者串行运行：扫描时先跑 MD5 去重（现有逻辑不动），再对存活条目跑指纹比对。
+</Paragraph>
+
+<Heading id="ZXYKI2JzujBF5KDnJHBlvt" level="3">
+  3.2 指纹设计
+</Heading>
+
+<Paragraph id="QyoYPqBFH9WtK7DAerQKDz">
+  <Mark bold>规则</Mark>：归一化「发票号码 + 金额 + 日期」三项，<Mark bold>至少两项命中</Mark>即判定疑似重复。只按发票号码单条命中不报（连号发票、同金额同日期的连打车票容易误报）。
+</Paragraph>
+
+<BulletedList id="W7BOdeYJOU0iTif1h2arVy">
+  <Mark bold>发票号码</Mark>：正则抽取 `发票号码[:：]?\s*([0-9]{8,20})`；OFD 优先读 XML 的结构化发票号字段；抽不到则该票不参与号码维度比对。
+</BulletedList>
+
+<BulletedList id="71f2U2gACJn0mtNHCGT80V">
+  <Mark bold>金额</Mark>：复用 2.2.6 规则（价税合计 → 小写 → 合计/总计/金额/票价 → 带 ¥ 符号），复用现有 `normalize()`（去汉字旁空格、全角转半角、缝合 `468 . 00` → `468.00`）。
+</BulletedList>
+
+<BulletedList id="7QRnPwfePJBFW6LX9vFQ5i">
+  <Mark bold>日期</Mark>：复用 2.2.5 规则（含"水单取离店日"的例外）。
+</BulletedList>
+
+<Paragraph id="KfkgA51IifQtpIt2WYsd5x">
+  <Mark bold>索引存储</Mark>：`%LOCALAPPDATA%\Programs\<程序>\index\dedupe_index.json`
+</Paragraph>
+
+<Code id="MNPpZnXXcAUl8dCW6KyuZA" language="json">
+  ```json
+  {
+    "schema": 1,
+    "updated_at": "2026-10-20T15:30:12",
+    "records": [
+      {"invoice_no": "04412345",
+       "amount": "4423.50",
+       "date": "2026-03-18",
+       "md5": "8f2c...",
+       "batch_id": "20261020-153012",
+       "stored_at": "D:\\归档\\2026年\\3月\\W3\\住宿\\发票\\住宿发票.pdf"}
+    ]
+  }
+  ```
+</Code>
+
+<Paragraph id="E1UHIBxSEtRfle16zDgYHo">
+  容量上限 5,000 条，超出按 `stored_at` 淘汰最旧的。
+</Paragraph>
+
+<Heading id="uAkRVRwv9aQ2QKnjt5c7iz" level="3">
+  3.3 触发与呈现
+</Heading>
+
+<BulletedList id="PrikRkFi7berKA8pRvj24H">
+  <Mark bold>时机</Mark>：`scan_invoices()` 返回前完成比对，结果写进条目状态。
+</BulletedList>
+
+<BulletedList id="iJ2uOsTBZOOzFCGtVTIzGE">
+  <Mark bold>界面</Mark>：表格状态列新增「疑似重复」标签（橙框，与流程图图例一致）；点击标签弹出说明——"与 2026 年 8 月批次中的「住宿发票.pdf」疑似重复（发票号 04412345，金额 ¥4,423.50）"，右侧提供「定位历史文件」。
+</BulletedList>
+
+<BulletedList id="wTt17tLDDiFf9ztwnWWLLq">
+  <Mark bold>行为</Mark>：只警示、不阻止归档。设置项提供「允许归档疑似重复条目」（默认开启，即允许），保持人最终决定权。
+</BulletedList>
+
+<BulletedList id="KusOLoBzafAusmxk8INOGu">
+  <Mark bold>容错</Mark>：索引文件缺失或 JSON 损坏时静默降级为"仅当前批次 MD5 去重"，主流程不中断。
+</BulletedList>
+
+<Heading id="dYXPr5KlljN2aNzvQFR4ni" level="3">
+  3.4 自检与验收
+</Heading>
+
+<Table id="Ig3rQDZx9QVr1AigixrufS" readonly>
+  <TableRow id="InmM9TpdLvZaQwfb0lOmWj">
+    <TableCell id="6Xfxt9T0Y7mfUwxtpzzi2w">
+      <Paragraph id="3RzorYcRtqqrqxwciQ89Bo">
+        <Mark bold>#</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="ZgYwPZi0aox3TspJIeoIZ1">
+      <Paragraph id="pEHjyhuv7yNgeEmUcH4cJB">
+        <Mark bold>验收项</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="fVU43mdoLtYlAFFVoDYq95">
+      <Paragraph id="gYbcf41iGrJVyB2nGiN0K9">
+        <Mark bold>期望</Mark>
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="YfcuFz3eiKErdRXhzpmCaD">
+    <TableCell id="BuTyzYTMdMWWSLk4JJl6B8">
+      <Paragraph id="0YdfYh4QRelgZ5KEXAJ1W4">
+        1
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="yYJ5rgZMFa2pDOouB7CTMJ">
+      <Paragraph id="gRswqtIhQgHO5YgnyknBr6">
+        同一张票以 PDF 与手机截图两种格式分两批导入
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="OYKqRYZpvOpmsAffXvJgjo">
+      <Paragraph id="4sgLMI2wDkrtCPBN3o83Wn">
+        第二批出现「疑似重复」标记，归档可正常进行
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="1BgZUSd93kfceMTjjpTLPE">
+    <TableCell id="Lo6cPRG0yuBWIscrtlUIe1">
+      <Paragraph id="e6YLhsxNE5qohUFrC1oIgf">
+        2
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="VG835Ts373fLjeGZw9lX2T">
+      <Paragraph id="gYPUSLCeyE7utYg6koM4Lu">
+        连号发票（号码相近、金额日期不同）
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="9ZCfBIKFCHguALSHlcLyzO">
+      <Paragraph id="8pyD09AYqVicBeupqHsD9N">
+        不误报
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="9M4X9yARYjj44Y1u2Usz6H">
+    <TableCell id="Yyz2NkyXF31sC68MiWqy8d">
+      <Paragraph id="orh94PvVbuLfUXw4A3FHzt">
+        3
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="ZE8QeJZPxmlt9DXr1zL91N">
+      <Paragraph id="ewnn44FbKbKZkbbPAAbjbf">
+        同金额同日期但发票号不同的两张票
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="B4RvzrqMD9RJdxBbBjkCuq">
+      <Paragraph id="UXvjKKZFnUzznRZJVNpJCP">
+        不误报
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="SQmkhaV3a46TClHlkPSdP4">
+    <TableCell id="IyfbjyV6Or2m3GXTyo1BCy">
+      <Paragraph id="hBedFsqu34lX63CSJvNIzh">
+        4
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="LRXPawQaUQnez8v5P8vMag">
+      <Paragraph id="ecp8CN9wNHGrmEcRBqQI4h">
+        重启程序后再次导入历史票据
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="7HZnrarOZ4DvP28IQbJvyq">
+      <Paragraph id="ug5lgznSAlv2xcK2deZY9h">
+        仍能比对并提示（索引已持久化）
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="2riwmNi3JR5c1YzV6Mx82m">
+    <TableCell id="ucZH2pDIBMa1VJlg7gmDzs">
+      <Paragraph id="JnwAl9gu1AB380gnyUsTB6">
+        5
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="z8hYM6zZ91wdXKQWeC9NjC">
+      <Paragraph id="cjePzGLxun9MR40LgcGtYn">
+        删除索引文件后扫描
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="v2GCp342PPiBsV4epLYG5n">
+      <Paragraph id="Ppq3lzNBAFYMwbAkDnABhE">
+        功能降级但不报错
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="fl5Ytq91oj8kRKTXaCZWhh">
+    <TableCell id="izAhbWofIV3LLJc9fCIVN9">
+      <Paragraph id="ieqhJ18OOKGjIYrLhmhiww">
+        6
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="TIxFehAjqY3pc4ubMKIU55">
+      <Paragraph id="Xe6rNdUZnAzsRWMgAsiPBZ">
+        关闭该功能的设置后
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="gXURrkISsjsip6uFdFM2VW">
+      <Paragraph id="YgxysITPTWsE9b5y03tYlI">
+        不再出现疑似重复提示
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<Heading id="FUeuJQh20QRqvlRFCruKuA" level="3">
+  3.5 工作量
+</Heading>
+
+<Paragraph id="hKqsZILUQqbllCbRyrExxC">
+  约 1.5 个工作日（号码/金额/日期抽取与归一化 0.5 天 + 索引与比对 0.5 天 + 界面与自检断言 0.5 天）。
+</Paragraph>
+
+<Heading id="yTs5cihSk0u8jO9xNaepAp" level="2">
+  四、P0-3 代码签名
+</Heading>
+
+<Heading id="aUwmqNG55kJ9BMQ6eAA5W4" level="3">
+  4.1 为什么必须先做
+</Heading>
+
+<Paragraph id="wxWOtSBlH5lx0dbZyBHET4">
+  未签名的 exe 下载后触发 SmartScreen「Windows 保护了你的电脑」，陌生用户在这一步直接流失。签名不是功能，是分发的基础设施——没有它，渠道投放的流量大部分死在下载环节，且 P0-4 的自动更新也无法安全落地。
+</Paragraph>
+
+<Heading id="y0efz66fgT5eRsL7iAcucm" level="3">
+  4.2 证书选型
+</Heading>
+
+<Table id="I4xeoZMH9cwjnWx16ldOh5" readonly>
+  <TableRow id="AeOeQqaoylNfy08LzjP3LO">
+    <TableCell id="eHQXnyBDJt1SMPCCr5kLne">
+      <Paragraph id="AfzfqiVU75XrkGI0DGyXhP">
+        <Mark bold>类型</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="oVB5aUM9QTnDBHRMiCamvU">
+      <Paragraph id="iz0LZzSiV47Cb0m9LaRVUb">
+        <Mark bold>年费</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="vp0bBzPriwZHniIcSBZau9">
+      <Paragraph id="VwTz0ZWswEmN2kLZRu98zG">
+        <Mark bold>特点</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="Fi2gvsYY3UFbBeByB2gbnZ">
+      <Paragraph id="6YTmNT97yGPp5uktzjzMwh">
+        <Mark bold>建议</Mark>
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="7hzYYKc23rFyFFynoS55I9">
+    <TableCell id="3teiBIZOrIZb7WSLKWAvPc">
+      <Paragraph id="arbbaEs8P8cFiE1ID983ef">
+        OV 代码签名
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="G45mdqLUeGh8hdo4t1YSio">
+      <Paragraph id="cTDUqUZ1INT3fMm4zm6qbk">
+        ¥1,500–3,000
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="K1DhI6PHKB88ItocLqQLOY">
+      <Paragraph id="tAaTF7PABdIB68OiPBq1vp">
+        需要积累下载量才建立 SmartScreen 声誉（初期仍可能提示，可点"更多信息→仍要运行"）
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="8Fb4RHDEVlZffb7qeJ8MrS">
+      <Paragraph id="rFtEdguOU6N9IQ1WZM01g2">
+        起步推荐，性价比高
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="Set0gYpYoXeNDJCPw7qvD5">
+    <TableCell id="ysTWP8vwwshSf6dC0ajl6M">
+      <Paragraph id="ubgfWvV3WcsG9FYtWgtMgO">
+        EV 代码签名
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="J970E05CrWueEQ8FxKO3t1">
+      <Paragraph id="j3RtnuUNSSwMJhhm4RiZl3">
+        ¥2,500–4,000
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="ljuqLpJtNxe02ODxB8jm4I">
+      <Paragraph id="q8NNus42egzltIynfxZH82">
+        硬件 USB token；新证书立即具备 SmartScreen 声誉，零拦截
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="D1RJehrVI0tn4ckiGqe6Yg">
+      <Paragraph id="pfX4Z76TFIgmLOt2iKVIzP">
+        有预算或已规模分发时升级
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<Heading id="mbQy0LrU5yyMrNxX2clZ8O" level="3">
+  4.3 实施要点
+</Heading>
+
+<BulletedList id="v0TJ3uJIZHKMpZBt2txuiD">
+  <Mark bold>签名命令</Mark>（必须带 RFC3161 时间戳，否则证书过期后签名失效）：
+</BulletedList>
+
+<Code id="aL869wpjhuudJdVIau4BUI" language="bat">
+  ```bat
+  signtool sign /fd SHA256 /f cert.pfx /p <password> ^
+    /tr http://timestamp.digicert.com /td SHA256 ^
+    "D:\build\dist\报销归档目录生成器.exe"
+  ```
+</Code>
+
+<BulletedList id="umJ5muizFh6ddjJCJ5phvK">
+  <Mark bold>签名范围</Mark>：主 exe 与安装包，两者都要签。
+</BulletedList>
+
+<BulletedList id="51suM2X7joENYjtn08PZk6">
+  <Mark bold>接入构建</Mark>：打包脚本在 PyInstaller 之后自动调用；<Mark bold>一律使用绝对路径</Mark>——踩坑 #5 已证明构建过程中工作目录会变化（当时是 `--icon` 相对路径报错）。
+</BulletedList>
+
+<BulletedList id="t6ygbuinTlVXrhmrUEZVMF">
+  <Mark bold>私钥保管</Mark>：`.pfx` 与密码不得进入代码仓库，放 CI 密钥或本地加密存储。
+</BulletedList>
+
+<BulletedList id="aWakQpiRA9cbAlLKMdkcI7">
+  <Mark bold>收尾</Mark>：首次发布若仍被拦，主动向 Microsoft 提交误报申诉。
+</BulletedList>
+
+<Heading id="akBpiGBZBLNmsqmAbgrWpm" level="3">
+  4.4 验收
+</Heading>
+
+<Table id="vxj9tOCf4IXR2YiI4OUEK5" readonly>
+  <TableRow id="sP4NvSktuWIPBbuwp9Nsff">
+    <TableCell id="aj2frg5kvY1c2rvC35s2Oq">
+      <Paragraph id="d3CIxWt7cNNZRiJ5vcOc8D">
+        <Mark bold>#</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="6NXGJljSSABFsxUhs7p6lZ">
+      <Paragraph id="mqrQFFMv6iy8j8SKhhd0dQ">
+        <Mark bold>验收项</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="woKGSH7fmqLpYPxtDwaYPi">
+      <Paragraph id="TmhUtUwvc5tu46uCGhcZBH">
+        <Mark bold>期望</Mark>
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="rEz9SJHI77UP2B9JTnwsMY">
+    <TableCell id="YI9HLsHqpG7F25gRumCIvk">
+      <Paragraph id="lv6jQnfgQ8vchcesw3iCoC">
+        1
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="BykK4nWtfqz62vWT1BJqK4">
+      <Paragraph id="QFWIjAAJ8sa3Kkm8Nlcjrz">
+        右键 exe → 属性 → 数字签名
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="f5rO43rreXrrP0PUZEM4gH">
+      <Paragraph id="ufvLIzEqQYyyfyOMy2TIBo">
+        显示有效签名，证书链完整
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="9wawFhIh6SGU9UkTvylp4j">
+    <TableCell id="6KmocQEyzXsjYE0n3EkXDB">
+      <Paragraph id="RcSsAEqVhQQkAlvivykWsn">
+        2
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="rzED81egi6Gi2EaQgITL0Z">
+      <Paragraph id="0deDm6MTmrurcafxDS7xDQ">
+        干净 Win10/Win11 虚拟机首次下载运行
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="8IPP7fs2eFWvxEAXc347PG">
+      <Paragraph id="Oi5DgAAEEk9LbTFAPojfrY">
+        无 SmartScreen 拦截（EV 证书应 100% 通过）
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="uA3hAguQpwIwJN2UxqkIE0">
+    <TableCell id="HQ9LfXQ8nleQ9REvYiIxWQ">
+      <Paragraph id="VoHq57oBINC7IHJVLusA0O">
+        3
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="XpJ8hyI7WZqB3ozvx6sKS7">
+      <Paragraph id="i0uRYFMngYco33Em2jLR8p">
+        时间戳生效
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="Ikp5ZSQN68nPCihkZF5ga7">
+      <Paragraph id="y3tPft2SwjlV4rxiPvFVCA">
+        证书过期后签名仍显示有效
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="XXi7Vl1MPNP5icWH1O4HOT">
+    <TableCell id="jecRrdLwa03XN5VCW0rQuS">
+      <Paragraph id="Sx9DSinTK1BrFjVFD128HE">
+        4
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="Vyir7LX3795lT3wgpRSBQL">
+      <Paragraph id="8HXmAUTavmgz17FybBccU2">
+        时间戳服务器不可用时
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="TTwM6ZgvWdJOQM703LSEVV">
+      <Paragraph id="Ab6FrwfdALehNF4mgjGWyM">
+        构建脚本明确报错，不产出未带时间戳的半成品
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<Heading id="Jb4rKjsK8PjsjdCqLJdgzG" level="3">
+  4.5 工作量
+</Heading>
+
+<Paragraph id="G3UHWtWZT6nX0G60QtXs2N">
+  约 0.5 个工作日（不含 1–2 周采购周期）。
+</Paragraph>
+
+<Heading id="GzZBojrq3EX77dpZcrIUii" level="2">
+  五、P0-4 自动更新
+</Heading>
+
+<Heading id="AJ6eOzZk43Umu6BtNLPnOL" level="3">
+  5.1 方案分级（推荐先做 A）
+</Heading>
+
+<Paragraph id="O44m2tukbp45a1PbCfahHA">
+  <Mark bold>方案 A（轻量，推荐先落地）</Mark>：检查 + 手动下载
+</Paragraph>
+
+<BulletedList id="SVwXm7vRu0WvD5FChGfJdi">
+  程序启动时（或菜单「帮助 → 检查更新」）请求一个静态 JSON：
+</BulletedList>
+
+<Code id="q8S2811DAZeAYv0k5HmbaU" language="json">
+  ```json
+  {
+    "version": "2.5",
+    "min_required": "2.0",
+    "url": "https://example.com/download/setup-2.5.exe",
+    "notes": "新增撤销归档、重复报销预警",
+    "published": "2026-10-25"
+  }
+  ```
+</Code>
+
+<BulletedList id="rdZgwnTqAJ17Voqn3X3P3K">
+  版本号高于当前 → 状态栏显示「有新版本 v2.5」，点击跳转下载页。
+</BulletedList>
+
+<BulletedList id="YctfL9DUj2D3VmSxSooex3">
+  <Mark bold>隐私承诺</Mark>：请求只拿这一个静态 JSON，不含任何票据信息；界面与说明里必须写清楚。
+</BulletedList>
+
+<BulletedList id="Ry7jW6kvSbyLzcFDKbrGuA">
+  <Mark bold>容错</Mark>：3 秒超时，失败静默跳过、不弹窗、不阻塞启动——沿用 settings.py"配置损坏自动失效"的一贯风格。
+</BulletedList>
+
+<Paragraph id="HuwYXJcvW2IumGHwkxSNxk">
+  <Mark bold>方案 B（完整）</Mark>：下载 + 校验 + 静默安装
+</Paragraph>
+
+<BulletedList id="i8ccx8OI6uEgVcSycEP7eV">
+  在 A 的 JSON 上增加 `sha256` 字段；下载到临时目录 → 校验哈希 → 一致才调安装包 `/SILENT` → 提示重启。
+</BulletedList>
+
+<BulletedList id="CLD1RM7hem1Vzmqki11hW9">
+  <Mark bold>前置依赖</Mark>：必须先完成 P0-3 签名，否则自动下载的 exe 又会被拦。
+</BulletedList>
+
+<Heading id="YoECaqAuw2qdbgngmrQSh6" level="3">
+  5.2 验收
+</Heading>
+
+<Table id="xAF8Hfd2NUfqQFuuKo1NfS" readonly>
+  <TableRow id="TP9SigfhWYjU0O68O8jrWH">
+    <TableCell id="flIAuJdNZy5gOQdiWXoZKF">
+      <Paragraph id="SRLbBLrvARcLIu84yoOoti">
+        <Mark bold>#</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="gja01YuHqLQ9Re6YM7rxuW">
+      <Paragraph id="DOG589KYdI75TDW8LbXevk">
+        <Mark bold>验收项</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="P1q8cB6M5uQ413LYcPem6o">
+      <Paragraph id="hOQFzowsttAo3dKPp6pil6">
+        <Mark bold>期望</Mark>
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="gOpWHsasTgXgXX68ChpmxF">
+    <TableCell id="5B91ZKKPqhBta5DfAqRVmF">
+      <Paragraph id="xkmWkg9D4NjV40wFmzMETX">
+        1
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="Ibf6wQ9DJ3sYl0BKdptxLZ">
+      <Paragraph id="gZiUcSp7NYeaq7zftU5iND">
+        断网启动
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="23q938IhWzgT0Oi00ubHXf">
+      <Paragraph id="bRUfNv0tDbQMaqIlaJQuav">
+        程序正常，无报错弹窗
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="UMtiruaXKdg1ba0uvsaaVO">
+    <TableCell id="QWubVk2sbDNLSAHonPGXxR">
+      <Paragraph id="lnUvcMaLwHTAZIKrla9Gjx">
+        2
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="6Z2KCIMRaCNGIOtT4p703d">
+      <Paragraph id="vRNgttqN2TJj1RSvK965mY">
+        JSON 版本号更高
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="M2fkTOOilrywqYGzr49Caz">
+      <Paragraph id="A1gA918Fdyf2Yqq8O2abr1">
+        状态栏出现更新提示
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="hmDFWCyCvxUsPZHa7A0MO4">
+    <TableCell id="DnTVFONzeKj4jUuPG6hXQP">
+      <Paragraph id="AlSSNFeZ3Zdr07Kdh0QUn9">
+        3
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="zFY05Hdys4oeX58qZ70DGp">
+      <Paragraph id="Znkm1dPCCIFwO4myqUcbts">
+        JSON 不可达 / 超时
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="LHX6cvAGFqd1prBtqX69iN">
+      <Paragraph id="55Ayyv0x9aWBXJ3kCxBv3X">
+        静默跳过，不阻塞
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="fArxxP3OF6mj0fLpl4pWEg">
+    <TableCell id="ejZKhIFqu3f81WJYZEbL8h">
+      <Paragraph id="063l4R1TQ9rB1TmuUnyiuU">
+        4
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="8fH4jJR11j8B1ZoTf9K1gx">
+      <Paragraph id="eYjgoXdkhT5JdFcDxLAElz">
+        方案 B：哈希不符
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="ON9dfwuks4exdlZHYjqNik">
+      <Paragraph id="FDWXPFaB5Qn2hDtYXAXoQL">
+        中止安装并提示，不执行安装
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<Heading id="xNBNhCJcnOFGvowxTjeaj4" level="3">
+  5.3 工作量与成本
+</Heading>
+
+<Paragraph id="VNyOslpyagG112Of5eEbQp">
+  方案 A 约 0.5 天，方案 B 约 1 天；JSON 静态托管复用官网/CDN，费用 ¥0。
+</Paragraph>
+
+<Heading id="IiPpKDka00p9jEcxSpiycu" level="2">
+  六、排期与工作量汇总
+</Heading>
+
+<Table id="To3stSrpObmcbyyVVKGZKE" readonly>
+  <TableRow id="fltzqyQhb91m69JVnMm6s6">
+    <TableCell id="zd1HAUn2cBzjqv3kXlnL8w">
+      <Paragraph id="MeP2S5wgKyrJ5w9CQhQKJA">
+        <Mark bold>顺序</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="qT1xG6Gx3xs4Gmj7Th1VPc">
+      <Paragraph id="rXTYdShnfXdIc6BVJtfrbM">
+        <Mark bold>项目</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="woJf1O9tCXa0lPVhimTIfm">
+      <Paragraph id="S96FkRgWo0oGaiBkWgCJ5M">
+        <Mark bold>工作量</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="INVZ2vZXQV8q59yFdiI7oM">
+      <Paragraph id="iahyrxMstEvrnUCUNbC9Ju">
+        <Mark bold>依赖</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="zLibqcVUe3hiBUBeXCi0uk">
+      <Paragraph id="oyl4a1IRDiKDAe4OafqGW9">
+        <Mark bold>说明</Mark>
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="hlOpeyVMFNgcbRSbKYKNEV">
+    <TableCell id="AXVLQRzR8gB6oIFQ3Dr2TA">
+      <Paragraph id="8sLwPL92fLiw1Ff0xLfBhP">
+        1
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="hcEW2EKgwxNZUHSjFrgqBa">
+      <Paragraph id="2PnoJoWlCGLRFMJ8PtkaP7">
+        代码签名
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="pjEGdfGgUDi60SIDqkzu0Q">
+      <Paragraph id="NZcidoJR9xB34vE6fkfaUz">
+        0.5 天 + 采购 1–2 周
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="oLcyleCaiLm6do3DjDFXsi">
+      <Paragraph id="ZTcCan8N7R82hksVhs0L5y">
+        无
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="3sKTXTvMgMVns8aLJE1GyK">
+      <Paragraph id="iGf1F6OAqJz8NTpjXUQIOK">
+        采购与开发并行启动
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="UkSuOIMO9FBg3LiUl1YaI7">
+    <TableCell id="hnYO4gfR8K6PzDYF77J7Qd">
+      <Paragraph id="zgsw7VD9bRXoKUA4pQHD0S">
+        2
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="XDohkEjmaFYGhcleJMQXRA">
+      <Paragraph id="c6egpABX8YSWacwl58IcRI">
+        撤销归档 / 一键回滚
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="3IAEyFFDOHELaxkG6TEB2V">
+      <Paragraph id="tSUS4hHE0NnEGGcDS8kyhL">
+        1 天
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="a6qDOAS7B1j824pSFjoibZ">
+      <Paragraph id="dcfZb7Fgb7IJXCYdvTsSxg">
+        无
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="76PmZIMsUZRw5JA5IR6GOP">
+      <Paragraph id="IzKQJOSpqu1CMeicXKCziO">
+
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="P9tO3WLvlJgclGBGJFxsat">
+    <TableCell id="cAVk8PYRYwVhoeHSIipMby">
+      <Paragraph id="AejtXFgT0rGtemD6TTt4wK">
+        3
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="Ro9RtPHipwaGj4CjBcmakB">
+      <Paragraph id="N24fXBcNyKUZK80vig3apN">
+        跨批次重复报销预警
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="tapFtOPpOe5tvjaBL1aSLT">
+      <Paragraph id="W70jCo5rwIqIPwi39wk8nV">
+        1.5 天
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="H6D878yRQtyOLdK88KX5Q5">
+      <Paragraph id="iwmmJ59VfMSIVOnth04CX1">
+        无
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="vR8jSJKTMQxfnb1n2BTrAr">
+      <Paragraph id="syyASl50m8OiaBcboU7KN1">
+
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="5KAvQg9x1OxnYJDJ83Z75N">
+    <TableCell id="A9k7h1A2Rh2Rs4EV7foHpn">
+      <Paragraph id="rmYKMwSYFy2i1p4xmkwRX0">
+        4
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="ltoaWw7XhCgR7RkQHOpsEG">
+      <Paragraph id="4wpvOfYk6fNXwzNwx5kdHy">
+        自动更新（方案 A）
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="UZBDHXsjnA8wdnXFma9yQm">
+      <Paragraph id="6mOcUDWhtE162GQL7E00ik">
+        0.5 天
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="3cvw0sH4FaYAClEjEP6zPy">
+      <Paragraph id="ktqltj1OFDKBJj3hojzVJ4">
+        签名 + JSON 托管
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="Ox8AiRcEMip3XAIzRbaQW8">
+      <Paragraph id="luXdGR5JZLvpjaLbasxj9T">
+        方案 B 另加 0.5 天
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="osY9TPIUg05gzmxPD5VC60">
+    <TableCell id="cv9VQ82zHP68vvBn8qLzMh">
+      <Paragraph id="TFFqLAdtguQWHGyEsYt3Pd">
+        <Mark bold>合计</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="2FjdrI4k4FdK50w6jG10tO">
+      <Paragraph id="8XI9Mp0mlcGWlqLsLXGWf6">
+
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="lZnvQCbLcWrr9W9xRqPBJi">
+      <Paragraph id="JBcOCkTKxHGNVa7QeuWSpC">
+        <Mark bold>约 3.5 个工作日</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="FT5UMHa992uu3Me4lfoDIJ">
+      <Paragraph id="ShF68YCF8Fp9GhsmLtEidT">
+
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="kxs8X8DppsyFY9StrQCXty">
+      <Paragraph id="D1o8qSweRdeWGHAWihe3yM">
+        不含证书采购等待期
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<BlockQuote id="HzSirhvK0KPJfxUIzUdrDd">
+  <Paragraph id="TdQRQCG5rBUmsN9dWiNNll">
+    建议发布节奏：先合并 2、3 项发布 v2.5（撤销 + 预警，用户可感知的价值最大），签名就绪后随 v2.5 一并生效；自动更新随 v2.6 发布（它需要 v2.5 已签名才有意义）。
+  </Paragraph>
+</BlockQuote>
+
+<Heading id="s9Cp1IU15MYUlZX1ObihP1" level="2">
+  七、预算明细
+</Heading>
+
+<Table id="REQsRy01joAtzRxaoKOd39" readonly>
+  <TableRow id="bGUIfgv0EQFm2kognWcj2u">
+    <TableCell id="q7sHHCIaPhRv9FVKJpPkth">
+      <Paragraph id="wVVkNOqVTqnc5BkRBMbcca">
+        <Mark bold>项目</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="yYnZGC1HZBchygaVLDtF88">
+      <Paragraph id="murbrUyNUsPjBtrPmeODRT">
+        <Mark bold>费用</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="p285Lcsgo29RyOZUSMQHwa">
+      <Paragraph id="zIj1dqIm4hZ7aQYrW24f1k">
+        <Mark bold>备注</Mark>
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="qX2NCnTa3HNbW5RXWYiYKU">
+    <TableCell id="26XwHNWJ71Q6DqDvWVvD6s">
+      <Paragraph id="3pArfsV33C3vWw2gEIqQfx">
+        OV 代码签名证书
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="n1Ax7z4WoNYbJWdY3hQrpI">
+      <Paragraph id="UYPO1KW0lme0iGdPguWpSP">
+        ¥1,500–3,000 / 年
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="Sh0eIruWbXpYDqSfWo3M7U">
+      <Paragraph id="QWLoqhRbXDKuHMhrOVkz2A">
+        起步推荐
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="OkVz6xkwCgJh5rqGj9qJWu">
+    <TableCell id="Kc965RWJnKZfxwiLRqYwMC">
+      <Paragraph id="eIWYn4XRiBEbZvq3aykflV">
+        EV 代码签名证书（可选升级）
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="Nx6gZihiLmHXoCGnsYSDMU">
+      <Paragraph id="kRBXCVx3mp7VxVwjTtkWd0">
+        ¥2,500–4,000 / 年
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="oGgfzbuKUL53SkPS5UPhGc">
+      <Paragraph id="LNucfb4cYk9jaEqMnMeGqD">
+        用硬件 token，新证书即有声誉
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="fFD5YRPrRo9Ekb6JfdMeW3">
+    <TableCell id="oZZRZj55peSHdoU1LNrpGX">
+      <Paragraph id="fN8nGg3BoZXjEMet21eZ95">
+        RFC3161 时间戳服务
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="PEadtVFEN42eFJb417qUmn">
+      <Paragraph id="aj1aHGeiN1Zz9xjuXNYx20">
+        ¥0
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="G3QbplhSfS81MnEGhqDLXb">
+      <Paragraph id="FugD2YlRxoyM5inhC55rV0">
+        用 CA 提供的免费服务
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="03QsOmzh4dY9HZWNEJkRMX">
+    <TableCell id="kw2lxtPsBK4gVO9wN9lFLN">
+      <Paragraph id="lhbK3jnAWwJBrNar4RZjJz">
+        更新 JSON 静态托管
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="4ezifjayTXvl4FbGKvx4JA">
+      <Paragraph id="aOqBAvKjvykhdeNpWM4uZX">
+        ¥0
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="vDZJS1Dy1WU5IFSqlJe0hI">
+      <Paragraph id="D9uUHhNTMads0yijmmQ5nH">
+        复用官网 / CDN
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="LylZ17XgIJY4C9C3OdrNWi">
+    <TableCell id="WnMbujm5YI6Zk0uF9OM9jr">
+      <Paragraph id="BrfFvcGa6PLZz3jO7tTSQk">
+        <Mark bold>合计（OV 路线）</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="JcwVcI9jz0lbTBJ1mZTtNT">
+      <Paragraph id="WtjapMHANHrAGx1r6yCk4s">
+        <Mark bold>¥1,500–3,000 / 年</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="TpZTUVjfo40kB7vh5NJqOC">
+      <Paragraph id="zHHpTpCbuVATkGzuuBOR9i">
+
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<Heading id="aL4V49pp9ACEdC8fgJD9zK" level="2">
+  八、风险与对策
+</Heading>
+
+<Table id="1plkqSMKubuK9YT6LXn0MS" readonly>
+  <TableRow id="hgxmdphExwQseJerkK9F7l">
+    <TableCell id="ZgvUDmJGjtyjnstjjtQ3pf">
+      <Paragraph id="Olx8HJjb0mAew540zBM56C">
+        <Mark bold>风险</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="NOVz0DhC1t0UJyuVDVR78k">
+      <Paragraph id="iOFvrSR2uWqz9GbwmBEVli">
+        <Mark bold>影响</Mark>
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="U9ySU2UVNSqfZ4OZ3MPDhD">
+      <Paragraph id="YTvkeCI8VBZMb8PtsdzXcU">
+        <Mark bold>对策</Mark>
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="I5EMqa00XCd2hZnnSLXkTG">
+    <TableCell id="Hoc6zsRqq98GZkWL9pf5HN">
+      <Paragraph id="3Xe4ApcwZizZlKvaSMf7aH">
+        撤销时误删用户已改动的文件
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="y3OQ2lptiDIo97ledUXMmg">
+      <Paragraph id="38ClqQj3ZT7j0tEWBXukq4">
+        数据丢失，信任崩塌
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="p2KgbuNpoEbKdfoWS0j9IG">
+      <Paragraph id="TqRsGjOwzWV8Yv0043e4t5">
+        逐条校验 MD5，不一致即跳过并列出；空目录才清理
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="0rTOsPUyMvgNSevAvawLBZ">
+    <TableCell id="jjvVsPu0mctXclLc6eW0c4">
+      <Paragraph id="7AGoVaUMoQgFBFX5iIJPXP">
+        指纹误报（连号票、同金额同日期）
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="zQmjogx4Hd4CMgUIAQzmyk">
+      <Paragraph id="lYvQgP7mlL5cVHvN1WTA51">
+        干扰判断，用户关闭功能
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="nTBTMiqRkVnyCVYnJBFfML">
+      <Paragraph id="M0u8JEPXPDHGkLgVYO5YDu">
+        至少两项命中才报；只警示不阻止；设置项可关
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="iBfnmopWvlwaJ7ceYsmoMJ">
+    <TableCell id="jFgnF53pGYIctnjK5Vo6aC">
+      <Paragraph id="VoNcz4xsAJmICSS5Ub83RW">
+        证书私钥泄露
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="3R6YmChqHsZYSmuJzTptED">
+      <Paragraph id="z1DbPhabZa8UManzLlCShV">
+        签名被冒用
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="BdOHhsvjng7JHsBvWSNzf5">
+      <Paragraph id="U4IvPzjGjm6Ln11eua65Q7">
+        pfx 不入仓库，放 CI 密钥 / 本地加密存储
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="EHCQYSEoAwL36pc8fS0jKn">
+    <TableCell id="Tl2PGhANu2JdVt9r3arp3N">
+      <Paragraph id="7wtZi3fiBMH8asA6nMj0zL">
+        撤销日志无限增长
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="zTfdNbf2GIqxsoLBbljI4o">
+      <Paragraph id="I7m4ieuf3hnNE3KdGcMrKA">
+        占用磁盘
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="RBDiynvjKwwqfhQhJFhEa1">
+      <Paragraph id="WD23gcAlJJd1YK9nBMJzqI">
+        只留最近 30 批，提供手动清空入口
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="IB789kBy8AQgj8erBQIczF">
+    <TableCell id="E3SKBEGdx9WaqI5RSQ1o9Y">
+      <Paragraph id="lpiSVg908JVaV2tZ92xhxS">
+        索引文件损坏
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="c8YY8Pt9aSWA8WMr51unDP">
+      <Paragraph id="w46voDYY57Oq5jDGpYqlf4">
+        功能不可用
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="tJJWkRJMkL5ql2tQ0qJgS2">
+      <Paragraph id="NVA8lMG0SzVF1tIXKE7SD3">
+        沿用 settings.py 容错：静默降级为当前批次去重，主流程不中断
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<Heading id="0BsO0oVxd84Ayixuwhyk5r" level="2">
+  九、落地检查清单
+</Heading>
+
+<Todo id="A76AqnpbZX7aNS0DxsmGr6">
+  启动 OV / EV 证书采购（当天）——唯一待你处理项（代码侧已就绪）
+</Todo>
+
+<Todo id="NQ79MiJ4KxkO4Z0rvTKT7a">
+  archive\_\[batch\_id\].json 日志结构落地，归档前写入（已落地）
+</Todo>
+
+<Todo id="x3wqgSDY4y87Orlouyi7rg">
+  api.undo\_archive() 实现 + 归档菜单挂入口（已落地）
+</Todo>
+
+<Todo id="TS6iGdhbBBEKzev0IgHfm5">
+  撤销的 MD5 校验与空目录清理逻辑（已落地）
+</Todo>
+
+<Todo id="x7nlY9wFOl37lWIe8a8CrV">
+  发票号码抽取（PDF 文字层 / OFD XML / OCR 文本三条路径）（已落地）
+</Todo>
+
+<Todo id="jliGgLL9TI8UkAYpe02B5l">
+  dedupe\_index.json 索引读写与容量淘汰（已落地）
+</Todo>
+
+<Todo id="0GKbjfS5KqcLsgWXtw8jwU">
+  扫描链路串联：MD5 去重 → 指纹比对 → 状态标记（已落地）
+</Todo>
+
+<Todo id="DxebRD1HnrW4PdPO1KFAFV">
+  表格「疑似重复」标签 + 弹窗说明 + 定位历史文件（已落地）
+</Todo>
+
+<Todo id="BEK9IyztMmuFnvrR91PsA1">
+  构建脚本集成 signtool（绝对路径 + 时间戳）（已落地）
+</Todo>
+
+<Todo id="SrLsiuuYdyTj57lM7OibTk">
+  版本 JSON 托管 + 检查更新（3 秒超时静默）（已落地）
+</Todo>
+
+<Todo id="ytYxCVbL9TPemLw17xepk2">
+  安装包说明同步更新（撤销、预警、更新三节）（已落地）
+</Todo>
+
+<Todo id="XYxpjmXI54jVSVzGviWJJ6">
+  --uicheck 补充断言：撤销链路、疑似重复链路、更新提示（已落地）
+</Todo>
+
+<Heading id="NpR28aV8BSY97TaXai3HhY" level="2">
+  十、落地结果（2026-10-21 回写）
+</Heading>
+
+<Paragraph id="IbtkBvMDzC2HZXjfQ58A0V">
+  本方案的四项 P0 已于 2026-10-21 全部实现并发布为程序 v2.6 / 安装包 1.7。以下为实际落地结论与验证证据。
+</Paragraph>
+
+<Heading id="mEWGFwiaDmKXU0PKFqoL64" level="3">
+  10.1 四项 P0 落地情况
+</Heading>
+
+<Table id="vmtST97riWIBejORHQkBUd" readonly>
+  <TableRow id="1dGQxibP06rfndaDegtVgJ">
+    <TableCell id="Ni358ll7Si6utjByiDJjvG">
+      <Paragraph id="oXcDGL9gIHDgStmZntJlFv">
+        P0 项
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="rCVadn3xBtNrIS2JEaKdg5">
+      <Paragraph id="HSSWMajfIwhlbBEcyOApNE">
+        落地实现
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="S5IZEFQ0qNCU6C15YYNSqs">
+      <Paragraph id="JKRUAkRn396M9MjyMLpJPM">
+        状态
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="UVNAh3LqJ6LRb6wVhheRZ5">
+    <TableCell id="B4INt5PNPowoU2JPZbcL2m">
+      <Paragraph id="MTeJu10b4Kc7G78Itssjp2">
+        撤销归档
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="34viaz0ChKqhOPFvlctcVd">
+      <Paragraph id="OaYHfcR9ZltalghhvG2Vvi">
+        归档前写 history/archive\_\&lt;batch\_id\&gt;.json（源→目标 + MD5）；界面与菜单双入口；文件被改动则跳过不误删；空目录逐级清理
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="OSqvugQsLanFpmLKB2sFWm">
+      <Paragraph id="5Aav72AL4OrjxlW5IPjz7B">
+        已完成（v2.5）
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="qaA155k4alcYpOQXR76qQG">
+    <TableCell id="GlbTPxtEJJQ2nrjUHcybPX">
+      <Paragraph id="L9fGxLay7bGSHTuVgYvTqX">
+        跨批次重复预警
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="sYGSJWhuIBaraHhLC2N0qG">
+      <Paragraph id="27dRJ1RBry7qduLZFnIwo0">
+        dedupe.py 复合指纹（发票号码 + 金额 + 日期），跨批次与批内均比对；表格橙色标签 + 弹窗说明 + 定位历史文件；只提示不阻断
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="sMCFhWWNoBtLSS6rbbHhC2">
+      <Paragraph id="CaoORlo51UESQwN9ijkfSB">
+        已完成（v2.5）
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="mHtJcZmrrPDWHTyJS6pzR7">
+    <TableCell id="DVZQ1vhwNOE4B1AmcqGVDz">
+      <Paragraph id="J5fH8u1SU5fMXf3yueIIi8">
+        代码签名
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="3dmPgosbsSHQTWYAkr9Vkb">
+      <Paragraph id="NcOCqxKf9a2RTS6uIFPMhF">
+        sign\_exe.py：signtool 绝对路径 + RFC3161 时间戳 + verify，失败即中止构建；build\_v25.bat 串联自检→打包→签名→安装包
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="6bCtOt0gVafuWDyOhAxA2e">
+      <Paragraph id="Nrex02LQ4N5b1IoumlWkTT">
+        流程就绪，缺 OV 证书
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+
+  <TableRow id="p62Nm7XVK71KnHvs9f21fJ">
+    <TableCell id="MC8CVpHG3wZAntOv5Ir8Z9">
+      <Paragraph id="JqUE7zY8XaMJFUklHQJc3f">
+        自动更新检查
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="u6noqVypgYEb0kmMMnPz8p">
+      <Paragraph id="WWDY48X7pUKZiHoaANw6HY">
+        update\_check.py：3 秒超时、失败静默；状态栏提示 + 菜单入口，只请求一个静态 JSON
+      </Paragraph>
+    </TableCell>
+
+    <TableCell id="s2VkDn9ZoNe2IXYcKKhcWQ">
+      <Paragraph id="FvcC9HfD2JDQJpuorWYISg">
+        代码就绪，地址待填
+      </Paragraph>
+    </TableCell>
+  </TableRow>
+</Table>
+
+<Heading id="dk7lRdVuIbLtkWJ8YQTDu5" level="3">
+  10.2 与原方案的一处偏离（需确认）
+</Heading>
+
+<Paragraph id="JfnABNPwS9HrFnwEHHDLoV">
+  原文建议「至少两项命中即报重复」，实测会误报：同金额、同日期、发票号不同的两张票会被判为重复，与验收口径第 3 条冲突。 实际实现改为「发票号码必中，且金额或日期命中其一」，连号票与同价同日的不同票均不再误报。
+</Paragraph>
+
+<Heading id="ZjtGCGVzhcsIPDnAGqBZP5" level="3">
+  10.3 发布当日追加修复（v2.5 → v2.6）
+</Heading>
+
+<Paragraph id="GkclzB8KSHPUImIRNUwIWz">
+  发布后用户实测反馈多类票据无法识别，共定位四个独立根因，均已在 v2.6 修复：
+</Paragraph>
+
+<BulletedList id="iLgf37JvJp0YyuxhJ1JNs6">
+  <BulletedList id="jEFcln4bJGGyWyaq3hur6i">
+    OCR 运行时缺 winrt.windows.storage.streams 投影模块，异常被 except 静默吞掉，导致所有无文字层 PDF 与截图票 OCR 返回空串
+  </BulletedList>
+
+  <BulletedList id="vwhYpsGunxC01kzyASnbAY">
+    数电票 PDF 文字层乱码（字体 ToUnicode 映射损坏，抽出大量 \\x00 与私有区字符），长度达标即跳过 OCR，误判「无法判断类别」
+  </BulletedList>
+
+  <BulletedList id="NszNVBOMurGRcgd3lWKwqP">
+    OFD 抽取把绘图坐标与纳税人识别号当正文，金额抽成 91610131；「（小写）」规则未要求 ¥ 号，误抓税号
+  </BulletedList>
+
+  <BulletedList id="iwR7FVQJeIu4C9bj8NY0mb">
+    规则缺口：缺「租车 / 出行服务 / 还车 / 取车时间」等关键词，无餐饮类别，英文机票行程单（Flight / Itinerary / Total）完全无法命中；另补图片横拍票据的 90/270/180 度旋转重试
+  </BulletedList>
+</BulletedList>
+
+<Heading id="FqmkvhZoJcI6GIalNu59YF" level="3">
+  10.4 验证证据
+</Heading>
+
+<Paragraph id="rqXfkYhCsNo1B8dIPT10QQ">
+  无界面自检（--p0check）：26 / 26 通过；打包版 UI 自检（--uicheck）：撤销链路、疑似重复链路、更新提示、识别与预览断言全部通过，撤销后归档目录剩 0 个文件 0 个目录、源文件完好；真实票据样本回归：82 个样本 82 个全部识别，0 未识别。
+</Paragraph>
+
+<Heading id="xmebZlfEHE4wfJNdH2Zn81" level="3">
+  10.5 仍需你处理的两件事
+</Heading>
+
+<NumberedList id="5KbBPlYINk9ZBXyI9au5Dt">
+  <NumberedList id="l9krqFTIY8F7v6wBC3Iolp">
+    购买 OV 代码签名证书（约 ¥1,500–3,000 / 年，1–2 周），拿到 .pfx 后设置 RU\_BX\_PFX 与 RU\_BX\_PFX\_PASS，重跑 build\_v25.bat 即产出带签名版本
+  </NumberedList>
+
+  <NumberedList id="qQkuzzBH0mRBPyvv5Bbb6l">
+    把 update\_check.py 中的 UPDATE\_URL 替换为你的版本 JSON 地址（当前为占位常量）
+  </NumberedList>
+</NumberedList>
+KS_DOC_REVIEWS	nUtDgfKSuIqXe9S6T70c3Y	54925	https://www.workbuddy.cn/space/d/nUtDgfKSuIqXe9S6T70c3Y
